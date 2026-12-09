@@ -35,6 +35,12 @@ function tabFor(r) {
 }
 
 export function rerender() { draw(route()); }
+let enterT = null;
+function enter() {
+  const app = document.getElementById("app"); if (!app) return;
+  app.classList.remove("enter"); void app.offsetWidth; app.classList.add("enter");
+  clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove("enter"), 900);
+}
 function draw(r) {
   if (r.name !== "ex") { stopEx(); ui.view = "plan"; }
   if (r.name !== "day" && r.name !== "today") { keepAwake(false); resetZoom(); }
@@ -80,7 +86,14 @@ export function boot() {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("navopen")) { setMenu(false); mb.focus(); } });
   tabs.addEventListener("click", () => setMenu(false));
   tabs.querySelectorAll("a").forEach(a => a.onclick = e => { e.preventDefault(); const r = route(); if (a.getAttribute("aria-current") === "page" && (r.name !== "day" && r.name !== "ex")) { window.scrollTo({ top: 0, behavior: "smooth" }); return; } go(a.getAttribute("href")); });
-  onRoute(({ scroll }) => { draw(route()); window.scrollTo(0, scroll || 0); });
+  // Moving between screens: a short cross-fade (View Transitions where the browser has them),
+  // and the new screen's rows rise in. Re-renders from taps inside a screen never animate.
+  onRoute(({ scroll }) => {
+    const show = () => { draw(route()); window.scrollTo(0, scroll || 0); enter(); };
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!calm && document.startViewTransition && document.visibilityState === "visible") { try { const t = document.startViewTransition(show); [t.ready, t.finished, t.updateCallbackDone].forEach(x => x && x.catch(() => {})); return; } catch (e) { /* fall through */ } }
+    show();
+  });
   onSwipe(document.getElementById("app"), k => { if (sheetOpen()) return; const r = route(); if (r.name === "day" || r.name === "today") stepDay(k); else if (r.name === "week") stepWeek(k); });
   // Open on today's block.
   const t = todayTarget(); ui.b = t.b; ui.week = t.w; ui.dayIdx = t.d;

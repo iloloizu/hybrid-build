@@ -867,3 +867,52 @@ body.locked .micbtn { display: none; }
 .weekrow[data-pick] .ds { visibility: hidden; }
 .selbar { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5; padding-left: 66px; }
 .selbar .bigbtn:disabled { opacity: .5; }
+
+/* ===== top edge: keep controls clear of camera cut-outs and status bars ===== */
+:root { --sat: max(env(safe-area-inset-top, 0px), 14px); --sar: env(safe-area-inset-right, 0px); }
+.topbar { padding-top: calc(var(--sat) + 8px); padding-right: calc(14px + var(--sar)); }
+.wo-top, .zm-top { padding-top: calc(var(--sat) + 6px); padding-right: var(--sar); }
+.libtools { top: calc(var(--sat) + 53px); }
+.welcome { padding-top: max(24px, var(--sat)); }
+@media (min-width: 960px) { .tabs { padding-top: calc(var(--sat) + 16px); } }
+/* Surface Duo spanned across both screens: the camera sits over the right screen's top corner. */
+@media (horizontal-viewport-segments: 2) { .topbar, .wo-top, .zm-top { padding-top: calc(var(--sat) + 22px); } .tb-right, .zm-tr { margin-right: 28px; } }
+
+/* ===== motion ===== */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root) { animation: vt-out .14s ease both; }
+::view-transition-new(root) { animation: vt-in .26s var(--ease) both; }
+.tabs { view-transition-name: tabs; }
+.menubtn { view-transition-name: menubtn; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+/* new screen: rows rise in, a few at a time */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+#app.enter > *, #app.enter .weeklist > *, #app.enter .wo-list > *, #app.enter .plandays > *, #app.enter #libres > *, #app.enter .pf-rows > *, #app.enter .plancards > * { animation: rise .36s var(--ease) both; }
+#app.enter > *:nth-child(2), #app.enter .weeklist > *:nth-child(2), #app.enter .wo-list > *:nth-child(2), #app.enter .plandays > *:nth-child(2), #app.enter #libres > *:nth-child(2) { animation-delay: .03s; }
+#app.enter > *:nth-child(3), #app.enter .weeklist > *:nth-child(3), #app.enter .wo-list > *:nth-child(3), #app.enter .plandays > *:nth-child(3), #app.enter #libres > *:nth-child(3) { animation-delay: .06s; }
+#app.enter > *:nth-child(4), #app.enter .weeklist > *:nth-child(4), #app.enter .wo-list > *:nth-child(4), #app.enter .plandays > *:nth-child(4), #app.enter #libres > *:nth-child(4) { animation-delay: .09s; }
+#app.enter > *:nth-child(5), #app.enter .weeklist > *:nth-child(5), #app.enter .wo-list > *:nth-child(5), #app.enter .plandays > *:nth-child(5), #app.enter #libres > *:nth-child(5) { animation-delay: .12s; }
+#app.enter > *:nth-child(n+6), #app.enter .weeklist > *:nth-child(n+6), #app.enter .wo-list > *:nth-child(n+6), #app.enter .plandays > *:nth-child(n+6), #app.enter #libres > *:nth-child(n+6) { animation-delay: .15s; }
+#app.enter > .wo-bg, #app.enter > .topbar { animation: none; }
+/* every tappable thing: hover lift on mouse, press-in on touch */
+button, a.bigbtn, .subrow, .weekrow, .plancard, .optrow, .pf-row, .tile, .cact, .chips button, .sw, .avatar-btn, .tabs a, .endbtn, .pe-addday, .phskip, .sh-go, .swaphint button {
+  transition: transform .16s var(--ease), background-color .2s ease, color .2s ease, box-shadow .2s ease, opacity .2s ease, border-color .2s ease;
+}
+button:active:not(:disabled), a.bigbtn:active, .subrow:active, .weekrow:active, .plancard:active, .optrow:active, .pf-row:active, .tile:active, .tabs a:active, .sw:active, .avatar-btn:active { transform: scale(.97); }
+.bigbtn:active:not(:disabled), .micbtn:active, .menubtn:active { transform: scale(.95); }
+@media (hover: hover) {
+  .weekrow:hover, .subrow:hover, .plancard:hover, .optrow:hover, .pf-row:hover, .pday:hover { background-color: rgba(255,255,255,.08); }
+  .bigbtn:not(.ghost):hover:not(:disabled) { box-shadow: 0 6px 18px rgba(0,0,0,.35); transform: translateY(-1px); }
+  .bigbtn.ghost:hover, .iconbtn:hover, .cact:hover, .tabs a:hover { background-color: rgba(255,255,255,.07); }
+}
+.card, .pe-day, .pf-card, .swaphint, .vc-plan { transition: box-shadow .25s ease, background-color .25s ease, transform .25s var(--ease); }
+.swaphint, .vc-plan { animation: rise .3s var(--ease) both; }
+.menubtn svg, .micbtn svg { transition: transform .25s var(--ease); }
+body.navopen .menubtn svg + svg { animation: spin-in .25s var(--ease) both; }
+@keyframes spin-in { from { transform: rotate(-90deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  #app.enter *, .swaphint, .vc-plan, body.navopen .menubtn svg + svg { animation: none !important; }
+  button, a.bigbtn, .subrow, .weekrow, .plancard, .optrow, .pf-row, .tile, .card { transition: none !important; transform: none !important; }
+}
