@@ -16,6 +16,7 @@ import { ICON } from "../ui/icons.js";
 import { openSheet } from "../ui/sheet.js";
 import { toast } from "../ui/toast.js";
 import { startRest } from "../ui/timer.js";
+import { restSec } from "../plan/rest.js";
 import { buzz, keepAwake } from "../ui/device.js";
 import { todayWD } from "./today.js";
 import { rerender } from "./app.js";
@@ -112,10 +113,10 @@ export function exCard(it, i, sess) {
 
 // Rest after a checked set: none mid-superset (go straight to the partner exercise).
 function restFor(items, i) {
-  if (i >= ADD0) return 75;
+  if (i >= ADD0) return restSec();
   const it = items[i], nx = items[i + 1];
   if (it.ss && nx && nx.ss === it.ss) return 0;
-  return it.tag === "main" ? 120 : 75;
+  return restSec();
 }
 
 function bindDay(sess) {

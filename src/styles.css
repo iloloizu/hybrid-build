@@ -650,7 +650,16 @@ body.zooming .tabs, body.zooming #timer { display: none !important; }
 .restpill { position: relative; overflow: hidden; height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #2a2a2a; color: #fff; font: 800 14px var(--body); cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .restpill i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(124,242,194,.3); transition: width 1s linear; }
 .restpill span { position: relative; }
-.restpill.sm { height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(255,255,255,.12); font-size: 13px; box-shadow: none; }
+.restrow { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.restrow .restpill { min-width: 136px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.restadj { width: 48px; height: 44px; flex: none; padding: 0; border-radius: 22px; border: 0; background: #2a2a2a; color: #fff; font: 800 13px var(--body); cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.restrow.sm .restadj { width: 44px; background: rgba(255,255,255,.12); box-shadow: none; }
+.restrow.sm .restpill { min-width: 124px; }
+.stepper { display: flex; align-items: center; gap: 4px; margin-right: -8px; }
+.stepper button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,.1); color: var(--ink); font: 700 20px var(--body); cursor: pointer; }
+.stepper button:disabled { opacity: .35; cursor: default; }
+.stepper output { min-width: 58px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.restpill.sm { height: 44px; padding: 0 14px; border-radius: 18px; background: rgba(255,255,255,.12); font-size: 13px; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .wo-hue, .pics img.b, .lchk, .card, .tile, .strip-b, .restpill i, .wo-prog .bar i { transition: none !important; }
@@ -916,3 +925,6 @@ body.navopen .menubtn svg + svg { animation: spin-in .25s var(--ease) both; }
   #app.enter *, .swaphint, .vc-plan, body.navopen .menubtn svg + svg { animation: none !important; }
   button, a.bigbtn, .subrow, .weekrow, .plancard, .optrow, .pf-row, .tile, .card { transition: none !important; transform: none !important; }
 }
+
+/* floating rest timer: clear the menu button in the corner on narrow screens */
+@media (max-width: 560px) { #timer { left: auto; right: 14px; transform: none; margin-left: 0; } #timer .restrow { justify-content: flex-end; } }
