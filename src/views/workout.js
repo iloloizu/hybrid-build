@@ -13,7 +13,8 @@ import { go, pushOverlay, interceptPop } from "../router.js";
 import { ICON } from "../ui/icons.js";
 import { openSheet } from "../ui/sheet.js";
 import { toast } from "../ui/toast.js";
-import { startRest, onRest, restState, stopRest } from "../ui/timer.js";
+import { startRest, onRest, restState, stopRest, paintRest } from "../ui/timer.js";
+import { restSec } from "../plan/rest.js";
 import { buzz } from "../ui/device.js";
 import { store } from "../platform/index.js";
 import { rerender } from "./app.js";
@@ -113,7 +114,7 @@ export function workoutHTML(ctx) {
 export function zoomHTML(ctx) {
   const { s, P, entries } = ctx, k = Math.min(Math.max(ui.zoom, 0), entries.length - 1), E = entries[k];
   const letters = supersetLetters(entries), grp = E.ss != null ? entries.filter(x => x.ss === E.ss) : [], pos = grp.indexOf(E) + 1, partner = grp[pos] || grp[0];
-  const nx = entries[k + 1], rest = restState();
+  const nx = entries[k + 1];
   return `<div class="wo-bg" style="--hue:${E.hue}"><i class="wo-hue"></i><i class="wo-fade"></i></div>
     <div class="zm-top"><button class="iconbtn" id="zback" aria-label="Back to the whole workout">${ICON.down}</button>
       <span class="zm-title">${esc(String(s.name).toUpperCase())}<b>${k + 1} of ${entries.length}</b></span>
@@ -122,12 +123,11 @@ export function zoomHTML(ctx) {
     ${E.ss != null ? `<span class="zm-ss">Superset ${letters[E.ss]} · ${pos} of ${grp.length}${partner && partner !== E ? ` · then ${esc(partner.name)}` : ""}</span>` : ""}
     <div class="zm-name"><h2>${esc(E.name)}</h2><span>${esc(scheme(E))}${E.last ? ` · last time ${esc(E.last)}` : ""}${stopText(P) ? ` · ${esc(stopText(P))}` : ""}</span></div>
     <div class="lrows">${rowsHTML(E, k)}</div>
-    <div class="zm-row"><button class="linkbtn" id="zadd">+ Add set</button><span id="zrest">${rest.on ? restPill(rest) : ""}</span></div>
+    <div class="zm-row"><button class="linkbtn" id="zadd">+ Add set</button><span id="zrest"></span></div>
     <div class="zm-foot"><span class="zm-hint">Tap any exercise to jump</span>
       <div class="strip" style="--n:${Math.min(entries.length, 7)}">${entries.map(e => `<button class="strip-b${e.k === k ? " cur" : ""}" data-jump="${e.k}" aria-label="Zoom in on ${esc(e.name)}, ${e.done} of ${e.total} sets done">${pics(e.x, false)}${e.done >= e.total ? `<i class="okpip"></i>` : ""}</button>`).join("")}</div>
       <div class="btnrow"><button class="pillbtn ghost" id="zprev"${k === 0 ? " disabled" : ""}>‹ Previous</button><button class="pillbtn" id="znext">${nx ? `Next · ${esc(shortName(nx.name))} ›` : "Back to overview"}</button></div></div>`;
 }
-const restPill = st => `<button class="restpill sm" id="zrestbtn" aria-label="Rest timer, tap to skip"><i style="width:${st.pct}%"></i><span>Rest ${st.text} · skip</span></button>`;
 const shortName = n => n.replace(/^(Barbell|Single-arm|Seated|Standing|Face-away|Half-kneeling)\s+/i, "").split(" ").slice(0, 2).join(" ").replace(/,$/, "");
 
 /* ---------- behaviour ---------- */
@@ -152,7 +152,7 @@ export function bindWorkout(ctx) {
   on("[data-act]", b => { const E = entries[+b.dataset.k]; if (E) cardAction(ctx, E, b.dataset.act); });
   on("[data-layout]", b => { store.set(LAYOUT_KEY, b.dataset.layout); keep(rerender); });
   const zg = document.getElementById("zoomgo"); if (zg) zg.onclick = () => { const o = firstOpen(entries); if (o >= 0) openZoom(o); };
-  // Log / unlog a set. Supersets move to the partner; rest (2:00) starts after the pair.
+  // Log / unlog a set. Supersets move to the partner; rest starts after the pair.
   on("[data-log]", b => {
     const e = entries[+b.dataset.k], s = +b.dataset.s, key = setKey(W, sess, e.i, s), v = Object.assign({}, sget(key) || {});
     let goTo = null;
@@ -162,7 +162,7 @@ export function bindWorkout(ctx) {
       if (!v.w && wi && wi.value.trim()) v.w = wi.value.trim();
       if (!v.r) v.r = String(e.ds.r);
       v.d = 1; v.t = Date.now(); buzz(); popped = e.k + ":" + s;
-      const f = afterLog(entries, e.k);
+      const f = afterLog(entries, e.k, restSec());
       if (f.goTo != null) { goTo = f.goTo; stopRest(); } else startRest(f.rest);
     } else v.d = 0;
     sset(key, v);
@@ -188,7 +188,7 @@ export function bindWorkout(ctx) {
     on("[data-jump]", b => zoomTo(+b.dataset.jump));
     document.getElementById("zadd").onclick = () => { addSet(W, sess, E.i); rerender(); };
     document.getElementById("zopts").onclick = () => exerciseOptions(ctx, E);
-    const paint = st => { const z = document.getElementById("zrest"); if (!z) return; z.innerHTML = st.on ? restPill(st) : ""; const b = document.getElementById("zrestbtn"); if (b) b.onclick = stopRest; };
+    const paint = st => paintRest(document.getElementById("zrest"), st, true);
     if (unsubRest) unsubRest(); unsubRest = onRest(paint); paint(restState());
   } else { document.body.classList.remove("zooming"); if (unsubRest) { unsubRest(); unsubRest = null; } }
 }

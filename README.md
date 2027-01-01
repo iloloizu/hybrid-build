@@ -17,7 +17,7 @@ npm run build      # one self-contained file: dist/index.html
 
 ## Screens
 
-Tab bar (left rail on iPad landscape): **Today** (today's session) · **Week** (seven days, tap one) · **Block** (10 weeks by phase, plus backup/restore) · **Exercises** (search + muscle filter). Day options (push, swap, skip, short on time, clear) live in the ⋯ sheet. Swipe left/right to change day or week. Checking a set starts a rest timer (2:00 main lifts, 1:15 others, none mid-superset). The screen stays awake on a workout.
+Tab bar (left rail on iPad landscape): **Today** (today's session) · **Week** (seven days, tap one) · **Block** (10 weeks by phase, plus backup/restore) · **Exercises** (search + muscle filter). Day options (push, swap, skip, short on time, clear) live in the ⋯ sheet. Swipe left/right to change day or week. Checking a set starts a rest timer (2:00 by default, changed under Settings; −15 / +15 on the timer adjust one rest; none mid-superset). The screen stays awake on a workout.
 
 ## Saving
 

@@ -9,6 +9,7 @@ import { topbar } from "../ui/topbar.js";
 import { back } from "../router.js";
 import { saveBar, bindSaveBar } from "./savebar.js";
 import { rerender } from "./app.js";
+import { restSec, setRestSec, fmtRest, REST_STEP, REST_MIN, REST_MAX } from "../plan/rest.js";
 import SOURCES from "../plan/sources.js";
 
 const CONTACT = "iloloizu97@gmail.com";
@@ -29,6 +30,7 @@ export function renderSettings(sub = "") {
   const refs = Object.values(SOURCES).reduce((t, v) => t + (v.sources || []).length, 0);
   let h = topbar({ title: "Settings", back: { label: "Back" } });
   h += accountCard();
+  h += restCard();
   h += stravaCard();
   h += `<div class="lbl">Your color</div><section class="swatches" role="radiogroup" aria-label="App color">${SWATCHES.map(([v, n]) => `<button role="radio" aria-checked="${th === v}" aria-label="${n}" data-th="${v}" class="sw${v === "auto" ? " auto" : ""}" style="--c:${v === "auto" ? "#7cf2c2" : v}"><i></i><span>${n}</span></button>`).join("")}<label class="sw custom" aria-checked="${custom}" style="--c:${custom ? th : "#888"}"><i></i><span>Custom</span><input type="color" id="thpick" value="${th === "auto" ? "#7cf2c2" : th}" aria-label="Custom color"></label></section>`;
   h += `<div class="lbl">Your data</div>` + saveBar();
@@ -43,9 +45,22 @@ export function renderSettings(sub = "") {
   app.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { setTheme(b.dataset.th); rerender(); });
   const pick = document.getElementById("thpick"); if (pick) pick.onchange = () => { setTheme(pick.value); rerender(); };
   bindSaveBar();
+  bindRest();
   bindStrava();
   const said = { "strava-connected": "Strava connected.", "strava-cancelled": "Strava wasn't connected.", "strava-expired": "That took too long. Try connecting again.", "strava-failed": "Strava didn't connect. Try again." }[sub];
   if (said) { toast(said); history.replaceState(history.state, "", "#/settings"); if (sub === "strava-connected") refreshStatus().then(importRuns); }
+}
+
+function restCard() {
+  const s = restSec();
+  return `<div class="lbl">Workout</div><section class="pf-rows"><div class="pf-row"><span>Rest between sets</span><span class="stepper" role="group" aria-label="Rest between sets">
+    <button id="rs-less" aria-label="15 seconds less"${s <= REST_MIN ? " disabled" : ""}>−</button><output id="rs-val" aria-live="polite">${fmtRest(s)}</output><button id="rs-more" aria-label="15 seconds more"${s >= REST_MAX ? " disabled" : ""}>+</button></span></div></section>
+    <p class="af-note">Starts after each set you check off. Need more or less once? Use −15 and +15 on the timer.</p>`;
+}
+function bindRest() {
+  const less = document.getElementById("rs-less"), more = document.getElementById("rs-more"), val = document.getElementById("rs-val");
+  const step = n => { const s = setRestSec(restSec() + n); val.textContent = fmtRest(s); less.disabled = s <= REST_MIN; more.disabled = s >= REST_MAX; };
+  less.onclick = () => step(-REST_STEP); more.onclick = () => step(REST_STEP);
 }
 
 function stravaCard() {
