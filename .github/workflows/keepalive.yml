@@ -1,9 +1,11 @@
 name: Keep Supabase awake
-# The free Supabase plan pauses a project after 7 days without database activity,
-# which blocks every sign-in. A tiny read every two days keeps it running.
+# The free Supabase plan pauses a project with too little database activity over 7 days,
+# which blocks every sign-in and sign-up. One read every two days was not enough (paused
+# Dec 2026), so this runs a batch of real queries six times a day. Supabase publishes no
+# exact threshold; only a paid plan rules pausing out.
 on:
   schedule:
-    - cron: "23 14 */2 * *"
+    - cron: "23 1,5,9,13,17,21 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,11 +13,19 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping the database
+      - name: Query the database
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
-            "https://filqlpwpdfuzazpusgok.supabase.co/rest/v1/rpc/ping" \
-            -H "apikey: sb_publishable_phMJjS_0kzHHGnL93uMUNQ_U_zsPT1G" \
-            -H "Content-Type: application/json" -d '{}')
-          echo "Supabase answered $code"
-          test "$code" = "200"
+          ok=0
+          for i in $(seq 1 20); do
+            code=$(curl -sS --max-time 20 -o /dev/null -w "%{http_code}" -X POST \
+              "https://filqlpwpdfuzazpusgok.supabase.co/rest/v1/rpc/ping" \
+              -H "apikey: sb_publishable_phMJjS_0kzHHGnL93uMUNQ_U_zsPT1G" \
+              -H "Content-Type: application/json" -d '{}') || code="no connection"
+            if [ "$code" = "200" ]; then ok=$((ok + 1)); else echo "Query $i: $code"; fi
+            sleep 3
+          done
+          echo "$ok of 20 queries answered"
+          if [ "$ok" -lt 15 ]; then
+            echo "::error::Supabase is not answering. It may be paused: restore it at https://supabase.com/dashboard/project/filqlpwpdfuzazpusgok"
+            exit 1
+          fi
